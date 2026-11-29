@@ -58,6 +58,22 @@ The threshold test used Omair's saved retrieval-only score of 0.7273. The
 same container exited with failure at a minimum of 0.86365 and passed at
 0.36365 after changing the ConfigMap. Those were threshold demonstration values.
 
+## Groq follow-up and promotion checks
+
+The 400/80 candidate completed all 34 questions with Groq GPT-OSS 20B and
+zero provider fallbacks. Citation validity was 100% and abstention correctness
+was 4/6. The two incorrect answers applied a general hostel policy to specific
+campuses. The evaluator exited with failure. Corrected offline nDCG@5 was
+0.7067 for 500/80 and 0.7299 for 400/80 on the matched 11-document corpus.
+The full reports are under `eval/results/minikube/groq-400-80/`.
+
+Minikube confirmed `RollingUpdate` and `maxUnavailable: 0` for both API
+Deployments. The promotion script rejected the failed gate and rejected an
+unrelated passing threshold-demo Job without changing the live Deployment.
+A local command fixture exercised the passing path and checked the generated
+patch for the candidate image, collection, model, provider and Secret
+reference. A gate-approved live promotion remains pending.
+
 ## Trace-only diagnosis
 
 1. The baseline trace `e21672abac92468b8052c35bc996f552` is for an answerable question about conversion of an incomplete grade.

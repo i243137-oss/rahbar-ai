@@ -188,12 +188,23 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout in seconds")
     parser.add_argument("--details", action="store_true",
                         help="Include per-question observations and latency percentiles")
+    parser.add_argument("--checkpoint", type=Path, help="Resume a trace-verified live release trial on the results PVC")
+    parser.add_argument("--interval", type=float, default=0, help="Minimum seconds between request starts")
     parser.add_argument("--update-baseline", action="store_true",
                         help="write these results as the new baseline")
     args = parser.parse_args()
 
     questions = load_golden(args.golden)
     rows = []
+    checkpoint = None
+    if args.checkpoint:
+        from trial_checkpoint import TrialCheckpoint
+
+        checkpoint = TrialCheckpoint(args.checkpoint, args.golden, args.api, Path("/traces"))
+        rows = list(checkpoint.data["rows"])
+        if [r["id"] for r in rows] != [q["id"] for q in questions[:len(rows)]]:
+            parser.error("Saved answers do not match this golden run in order")
+        print(f"Resuming {len(rows)}/{len(questions)} verified answers.", flush=True)
     headers = {"Host": args.host} if args.host else {}
     if httpx is not None:
         client_ctx = httpx.Client(timeout=args.timeout, headers=headers)
@@ -203,10 +214,13 @@ def main() -> int:
     else:
         parser.error("Install httpx or requests to call the evaluation API.")
     with client_ctx as client:
-        for q in questions:
+        next_request = 0.0
+        for q in questions[len(rows):]:
+            time.sleep(max(0.0, next_request - time.monotonic()))
+            next_request = time.monotonic() + args.interval
             started = time.perf_counter()
             response = ask(client, args.api, q["question"], timeout=args.timeout)
-            rows.append({
+            row = {
                 "id": q["id"], "type": q.get("type", "ordinary"),
                 "question": q["question"],
                 "must_abstain": bool(q.get("must_abstain", False)),
@@ -214,8 +228,13 @@ def main() -> int:
                 "expect": q.get("expect"),
                 "response": response,
                 "seconds": round(time.perf_counter() - started, 2),
-            })
-            print(f"  {q['id']:<5} {rows[-1]['seconds']:>6.2f}s  {q['question'][:60]}")
+            }
+            if checkpoint and not checkpoint.record(row):
+                print(f"Provider HTTP 429 on {q['id']}. Saved {len(rows)}/{len(questions)}. "
+                      f"Retry at {checkpoint.data['retry_at']}.", flush=True)
+                return 75
+            rows.append(row)
+            print(f"  {q['id']:<5} {row['seconds']:>6.2f}s  {q['question'][:60]}", flush=True)
 
     try:
         results = summarise(rows)
@@ -229,6 +248,8 @@ def main() -> int:
     results["questions"] = len(rows)
     if args.details:
         results["provider_failures"] = sum(provider_failed(row["response"]) for row in rows)
+        if results["provider_failures"]:
+            failures.append(f"{results['provider_failures']} answers used a provider failure fallback")
         durations = [row["seconds"] for row in rows]
         results["latency_p50_seconds"] = median(durations)
         results["latency_p95_seconds"] = (

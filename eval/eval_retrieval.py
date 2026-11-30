@@ -151,13 +151,11 @@ def score_query_retrieval(
     satisfied_refs: set[int] = set()
 
     for rank, passage in enumerate(retrieved_passages[:top_k], start=1):
-        matched = False
         for ref_idx, (exp_src, exp_sec) in enumerate(expected_refs):
-            if is_hit(exp_src, exp_sec, passage.source, passage.section):
+            if ref_idx not in satisfied_refs and is_hit(exp_src, exp_sec, passage.source, passage.section):
                 satisfied_refs.add(ref_idx)
-                matched = True
-        if matched:
-            hit_ranks.append(rank)
+                hit_ranks.append(rank)
+                break
 
     # Recall@3
     hits_at_3 = sum(
@@ -557,6 +555,8 @@ def run_retrieval_suite(
         "golden_file": str(g_path),
         "corpus_dir": str(c_dir),
         "embed_model": active_settings.embed_model,
+        "system_config": {"total_chunks": chunk_count, "chunk_size": active_settings.chunk_size,
+                          "chunk_overlap": active_settings.chunk_overlap},
         "clean_baseline": asdict(clean_summary),
         "noisy_experiment": asdict(noisy_summary) if noisy_summary else None,
         "noise_deltas": noise_deltas,

@@ -124,9 +124,11 @@ real run paths on the results PVC. Then apply `k8s/eval-gate-config.yaml`
 and `k8s/eval-gate-job.yaml`. The gate Job exits nonzero when evidence is
 incomplete or a threshold fails. After a successful decision, run
 `bash scripts/promote_candidate.sh`. For a rerun with new Job names, pass the
-evaluation Job and gate Job names in that order. The script checks that the
-gate used the completed evaluation and that its collection matches the
-candidate Deployment. To restore the previous revision, run
+evaluation Job and gate Job names in that order. The script verifies the
+completed evaluation's output directory, collection, model and provider.
+It promotes the candidate image and generation settings in one rolling patch.
+A single-run diagnostic such as the Groq run does not supply the two reviewed
+reports expected by the release gate Job. To restore the previous revision, run
 `kubectl --context minikube -n rahbar rollout undo deployment/api`
 and verify its collection in a fresh trace.
 

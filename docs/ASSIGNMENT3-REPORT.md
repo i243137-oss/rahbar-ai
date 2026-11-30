@@ -15,9 +15,9 @@ Keep collection `rahbar` live. The isolated `400/50` candidate improved offline 
 
 ### Submission status
 
-In a follow-up offline comparison, both configurations used the same corpus with two verified Batch B policies added. Changing the chunk size from 500 to 400 words while keeping 80 words of overlap raised Recall@5 from 75.0% to 80.36%. The candidate passed every retrieval check evaluated by the screen. The full gate still returned FAIL because generation metrics were missing.
+With the same 11-document corpus and 80-word overlap, reducing chunk size from 500 to 400 raised offline Recall@5 from 75.00% to 80.36%. After correcting duplicate ranking credit, nDCG@5 rose from 0.7067 to 0.7299 and cleared the 0.70 floor.
 
-The team will complete the clean Gemini answer runs and faithfulness review in a follow-up. The Kubernetes evaluation of the new candidate, a full gate pass, and a live promotion remain pending. The two related appendix screenshots are listed as pending. The earlier rejected release and rollback are documented below.
+The 400/80 Minikube run with Groq GPT-OSS 20B recorded 34 results with zero provider fallbacks. Citation validity was 100%. Latency p50 and p95 were 1.805 s and 8.346 s, excluding the evaluator's pacing delays. Abstention correctness was 4/6 (66.7%), below the required 100%. The candidate answered two campus-specific questions using a general hostel policy. The evaluator blocked the release. Human faithfulness review and a passing promotion remain pending.
 
 ### Deployment under test
 

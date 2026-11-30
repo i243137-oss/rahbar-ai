@@ -45,6 +45,10 @@
                 "value": "rahbar-candidate-400-50"
               },
               {
+                "name": "LLM_MODEL",
+                "value": "gemini-3-flash-preview"
+              },
+              {
                 "name": "CHUNK_SIZE",
                 "value": "400"
               },
